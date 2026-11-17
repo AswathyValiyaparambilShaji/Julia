@@ -1,9 +1,9 @@
 using DSP, MAT, Statistics, Printf, FilePathsBase, LinearAlgebra
 using CairoMakie, SparseArrays
 
-include("/home3/avaliyap/Documents/julia/FluxUtils.jl")
-include("/home3/avaliyap/Documents/julia/functions/butter_filters.jl")
-include("/home3/avaliyap/Documents/julia/functions/coriolis_frequency.jl")
+include("/home/aswathy/Documents/Julia_new/Julia/functions/FluxUtils.jl")
+include("/home/aswathy/Documents/Julia_new/Julia/functions/butter_filters.jl")
+include("/home/aswathy/Documents/Julia_new/Julia/functions/coriolis_frequency.jl")
 using .FluxUtils: read_bin, bandpassfilter
 
 # --- Domain & grid ---

@@ -29,7 +29,7 @@ using NCDatasets, MAT, Statistics, CairoMakie, Printf, LinearAlgebra
 
 
 # =============================== SETTINGS ===================================
-IT_FILE    = "/home/aswathy/mnt/data/aswathy/MITgcm_NAS/Moorings/M2_internal_tide_L150km.nc"
+IT_FILE    = "/home/aswathy/mnt/data/aswathy/MITgcm_NAS/Moorings/M2_internal_tide_L300km.nc"
 MODEL_FILE = "/home/aswathy/mnt/data/aswathy/MITgcm_NAS/Moorings/Mooring_modal_fluxes_v2n.nc"
 ALL_FILE   = "/home/aswathy/mnt/data/aswathy/Mooring_Data/Flux_mooring_timeseries_ALL.mat"
 IWAP_FILE  = "/home/aswathy/mnt/data/aswathy/Mooring_Data/Flux_mooring_timeseries_ALL_IWAP.mat"
@@ -38,11 +38,11 @@ mkpath(FIGDIR)
 
 
 IT_VAR   = "amp_it"   # background field: "amp_it", "amp_bt" or "amp_tot"
-TAG      = "L150km"   # added to the figure file names
+TAG      = "L300km"   # added to the figure file names
 MODES    = (1, 2)     # flux modes to plot
 TOL      = 0.05       # max distance (deg) between a mooring and its model station
 ROT_IWAP = 60.0       # rotate the IWAP mooring fluxes by this many degrees
-CMAX     = 5.0        # colour limit of the background [cm]
+CMAX     = 4.8        # colour limit of the background [cm]
 
 
 # ---- regions ----

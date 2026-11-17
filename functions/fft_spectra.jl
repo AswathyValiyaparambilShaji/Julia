@@ -1,25 +1,3 @@
-"""
-    fft_spectra(t, y; tukeycf=0.5, numwin=1, linfit=true, prewhit=false)
-
-Performs simple spectral analysis similar to the MATLAB implementation fft_spectra2.m.
-
-# Arguments
-- `t::Vector{Float64}`: Time vector
-- `y::Vector{Float64}`: Data vector
-- `tukeycf::Float64`: Tukey window parameter (1=hanning, 0=boxcar)
-- `numwin::Int`: Number of overlapping windows (50% overlap)
-- `linfit::Bool`: Remove linear trend
-- `prewhit::Bool`: Apply prewhitening
-
-# Returns
-- `period::Vector{Float64}`
-- `freq::Vector{Float64}`
-- `power::Vector{Float64}`
-
-# info
-Maarten Buijsman, USM, 2025-8-4; converted from fft_spectra2.m using chatgpt
-https://chatgpt.com/c/6890bc81-9f54-800d-910c-bae1637ec9ac
-"""
 # new (Julia/DSP idiom)
 using DSP: tukey, hann
 using FFTW
