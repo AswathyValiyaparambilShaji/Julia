@@ -92,6 +92,7 @@ function gaussfilt2d(Z::AbstractMatrix{T}, mask::AbstractMatrix{Bool},
     Sto = T <: Complex ? ComplexF32 : Float32   # store intermediates in single precision
 
 
+    #
     # ---------------- pass 1: along x (each row j has its own dx) ----------------
     numx = Matrix{Sto}(undef, n1, n2)       # G_x * (mask·Z)
     denx = Matrix{Float32}(undef, n1, n2)   # G_x * mask
