@@ -28,13 +28,18 @@ using NCDatasets, Dates, Printf
 
 const DIR    = length(ARGS) >= 1 ? ARGS[1] : "/nobackup/avaliyap/V2/Moorings"
 const REF    = "Moorings_88_combined_v2n.nc"
-const FILES  = ["Moorings_88_combined_v2n.nc", "Moorings_88_combined_v2.nc",
-                "Moorings_88_combined.nc", "Moorings_88_timeseries.nc"]
-const PAIRS  = [("Moorings_88_combined_v2.nc", "Moorings_88_combined_v2n.nc"),
+const FILES  = filter(f -> isfile(joinpath(DIR, f)),
+               ["Moorings_88_combined_v2n.nc", "Moorings_88_combined_v2.nc",
+                "Moorings_88_combined.nc", "Moorings_88_timeseries.nc",
+                "Moorings_88_combined_v3.nc"])
+const PAIRS  = filter(p -> p[1] in FILES && p[2] in FILES,
+               [("Moorings_88_combined_v3.nc", "Moorings_88_combined_v2n.nc"),
+                ("Moorings_88_timeseries.nc",  "Moorings_88_combined_v3.nc"),
+                ("Moorings_88_combined_v2.nc", "Moorings_88_combined_v2n.nc"),
                 ("Moorings_88_combined.nc",    "Moorings_88_combined_v2n.nc"),
                 ("Moorings_88_combined.nc",    "Moorings_88_combined_v2.nc"),
                 ("Moorings_88_timeseries.nc",  "Moorings_88_combined_v2n.nc"),
-                ("Moorings_88_timeseries.nc",  "Moorings_88_combined_v2.nc")]
+                ("Moorings_88_timeseries.nc",  "Moorings_88_combined_v2.nc")])
 const MAXLAG = 3
 const LAGS   = collect(-MAXLAG:MAXLAG)
 const HOLE   = DateTime(2023, 9, 15, 9)     # v2n missing hour
