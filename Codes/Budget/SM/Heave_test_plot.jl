@@ -6,6 +6,13 @@
 #   Row 2: flux divergence ∇·F [W/m²], same stencil as FlxDIv_sm.jl, same three panels
 # Also checks that the uncorrected divergence matches the budget FDiv files
 # (perturbation_sm.jl + FlxDIv_sm.jl).
+#
+# HV_SIGN = "script" (default): corrected flux exactly as Perturbation_hv.jl,
+#                               pη = −∫ρ0 N² ζbt dz  →  file corr/
+# HV_SIGN = "fixed"           : physical sign, pη = +∫ρ0 N² ζbt dz (heave lifts denser
+#                               water → positive p′), and ρ0 = 1027.5 (model reference
+#                               density; the run used 999.8). pη is linear in ρ0, so
+#                               ⟨u′(p′ − pη)⟩ = orig + (1027.5/999.8)·peta  exactly.
 
 
 using MAT, Statistics, Printf, LinearAlgebra, TOML, Dates, CairoMakie
@@ -22,6 +29,12 @@ base2  = cfg["base_path2"]
 OUT    = joinpath(base2, "Heave_test")
 FIGDIR = cfg["fig_base"]
 mkpath(FIGDIR)
+SIGN   = get(ENV, "HV_SIGN", "script")
+SIGN in ("script", "fixed") || error("HV_SIGN must be \"script\" or \"fixed\"")
+sign_tag = SIGN == "fixed" ? "  [pη sign fixed, ρ0 = 1027.5]" : ""
+RHO_RUN = 999.8           # ρ0 used in Perturbation_hv_test.jl (as Perturbation_hv.jl)
+RHO_FIX = 1027.5          # model reference density
+peta_fac = RHO_FIX / RHO_RUN
 
 
 NX, NY = 288, 468
@@ -100,8 +113,13 @@ for xn in cfg["xn_start"]:cfg["xn_end"], yn in cfg["yn_start"]:cfg["yn_end"]
 
     fxo = dint(joinpath(OUT, "orig", "xflx_$suffix.bin"), DRFfull)
     fyo = dint(joinpath(OUT, "orig", "yflx_$suffix.bin"), DRFfull)
-    fxc = dint(joinpath(OUT, "corr", "xflx_$suffix.bin"), DRFfull)
-    fyc = dint(joinpath(OUT, "corr", "yflx_$suffix.bin"), DRFfull)
+    if SIGN == "fixed"
+        fxc = fxo .+ peta_fac .* dint(joinpath(OUT, "peta", "xflx_$suffix.bin"), DRFfull)
+        fyc = fyo .+ peta_fac .* dint(joinpath(OUT, "peta", "yflx_$suffix.bin"), DRFfull)
+    else
+        fxc = dint(joinpath(OUT, "corr", "xflx_$suffix.bin"), DRFfull)
+        fyc = dint(joinpath(OUT, "corr", "yflx_$suffix.bin"), DRFfull)
+    end
 
 
     dbud = Float64.(open(joinpath(base2, "FDiv", "FDiv_$suffix2.bin"), "r") do io
@@ -146,6 +164,7 @@ pct_flux = 100 * amean(magE) / amean(magO)
 pct_div  = 100 * rms(dD) / rms(Do)
 
 
+println("pη sign: $SIGN")
 println("Time-mean window: steps $(first(tw)):$(last(tw))  ($win_str)")
 @printf("mean |F|  no corr   = %.4f kW/m\n", amean(magO))
 @printf("mean |F|  with corr = %.4f kW/m\n", amean(magC))
@@ -165,7 +184,7 @@ fig = Figure(size = (1750, 1300), fontsize = 16)
 
 
 Label(fig[0, 1:6],
-      "SM band (9–15 h) pressure flux, with and without the heaving-pressure correction pη   (time mean $win_str)",
+      "SM band (9–15 h) pressure flux, with and without the heaving-pressure correction pη$sign_tag   (time mean $win_str)",
       fontsize = 20, font = :bold)
 
 
@@ -239,7 +258,8 @@ bathy!(ax)
 Colorbar(fig[2, 6], hm, label = "W/m²")
 
 
-png_file = joinpath(FIGDIR, "Heave_test_flux_divergence.png")
+png_file = joinpath(FIGDIR, SIGN == "fixed" ? "Heave_test_flux_divergence_signfixed.png" :
+                                               "Heave_test_flux_divergence.png")
 save(png_file, fig)
 display(fig)
 println("Saved: $png_file")
