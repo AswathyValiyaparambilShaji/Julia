@@ -23,6 +23,8 @@
 # Output: Mooring_modal_fluxes_v3.nc (new name; the script stops if it exists).
 # Paths can be changed with ENV (MOOR_INFILE, MOOR_OUTFILE, MOOR_TSFILE,
 # MOOR_TS_OFFSET_H, MOOR_DELR) -- used to test the script on the old file.
+# MOOR_TEND (optional, e.g. 2024-02-08T20:00:00): use the input only up to that
+# time -- used to check Moorings_88_combined_v4.nc against v3 over v3's period.
 # =============================================================================
 using DSP, Statistics, Printf, LinearAlgebra, NCDatasets, Dates
 FUNCDIR = let d = joinpath(@__DIR__, "..", "..", "functions")
@@ -38,6 +40,7 @@ OUTFILE  = get(ENV, "MOOR_OUTFILE", joinpath(MOORDIR, "Mooring_modal_fluxes_v3.n
 TSFILE   = get(ENV, "MOOR_TSFILE",  joinpath(MOORDIR, "Moorings_88_timeseries.nc"))
 DELRFILE = get(ENV, "MOOR_DELR",    joinpath(MOORDIR, "delR.bin"))
 TS_OFFSET_H = parse(Int, get(ENV, "MOOR_TS_OFFSET_H", "1"))   # timeseries label T = v3 label T + 1 h
+TEND = isempty(get(ENV, "MOOR_TEND", "")) ? nothing : DateTime(ENV["MOOR_TEND"])
 
 isfile(OUTFILE) && error("$OUTFILE already exists -- rename it first")
 
@@ -56,7 +59,10 @@ om = 2π / (12.42 * 3600)
 println("Reading $INFILE")
 ds = NCDataset(INFILE, "r")
 lon = Float64.(Array(ds["lon"])); lat = Float64.(Array(ds["lat"]))
-perm(x) = permutedims(Array(x), (2, 3, 1))           # (time, station, depth) -> (station, depth, time)
+tall = ds["time"][:]
+itr  = TEND === nothing ? (1:length(tall)) : (1:findlast(<=(TEND), tall))
+TEND === nothing || println("  using the input only up to MOOR_TEND = $TEND: $(length(itr)) of $(length(tall)) steps")
+perm(x) = permutedims(x[itr, :, :], (2, 3, 1))       # (time, station, depth) -> (station, depth, time)
 U0 = perm(ds["U_east"]); V0 = perm(ds["V_north"]); S0 = perm(ds["Salt"]); T0 = perm(ds["Theta"])
 hFacC = Float64.(Array(ds["hFacC"]))
 N, nz = size(hFacC)
@@ -64,7 +70,7 @@ wetd  = haskey(ds, "wet") ? Array(ds["wet"]) .== 1 : hFacC .> 0
 DRF   = haskey(ds, "DRF") ? Float64.(Array(ds["DRF"])) :
         Float64.(open(io -> ntoh.(reinterpret(Float32, read(io, nz * sizeof(Float32)))), DELRFILE))
 face  = haskey(ds, "face") ? Int.(Array(ds["face"])) : zeros(Int, N)
-time0 = ds["time"][:]
+time0 = tall[itr]
 close(ds)
 
 mask = wetd .& (hFacC .> 0)
